@@ -37,7 +37,7 @@ var FAMS={w:[
 ['gr','دفاع جرونفلد','Grünfeld Defense','d4 Nf6 c4 g6 Nc3 d5'],
 ['du','الدفاع الهولندي','Dutch Defense','d4 f5'],
 ['qa','قبول مناورة الوزير','Queen\'s Gambit Accepted','d4 d5 c4 dxc4'],
-['er','الإنجليزي (ردّ الأسود e5)','English: Reversed Sicilian','c4 e5'],
+['er','الإنجليزي: الصقلية العكسية','English: Reversed Sicilian','c4 e5'],
 ['al','دفاع ألخين','Alekhine Defense','e4 Nf6']
 ]};
 function resolve(line){var i=0;var t=line.split(' ');for(var k=0;k<t.length;k++){var ch=N[i][4],f=-1;for(var m=0;m<ch.length;m++){if(N[ch[m]][0]===t[k]){f=ch[m];break}}if(f<0)return -1;i=f}return i}
@@ -71,10 +71,79 @@ if(r==7)s+='<text x="'+(x+9.3)+'" y="'+(y+9.3)+'" font-size="2.6" text-anchor="e
 return s+'</svg>'}
 function go(v,x){S.v=v;if(x)for(var k in x)S[k]=x[k];window.scrollTo(0,0);render()}
 function turnOf(i){return dep[i]%2==0?'w':'b'}
-function render(){var th=(S.v==='play'?S.side:(S.v==='study'&&S.st?S.st.side:(S.v==='train'&&S.tr?S.tr.side:'h')));document.body.className=th==='w'?'tw':(th==='h'?'th':'');var mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=th==='w'?'#050a14':(th==='h'?'#000000':'#04140a');root.innerHTML='';var d=$('<div class="shell"></div>');root.appendChild(d);
-({home:home,list:list,play:play,search:search,eco:eco,train:train,fav:fav,study:study,traps:trapsView,concepts:conceptsView,concept:conceptView,puzzles:puzzlesView,puzzle:puzzleView,endgames:endgamesView,endgame:endgameView,schedule:scheduleView})[S.v](d)}
+function render(){var th=(S.v==='eol'||(S.v==='home'&&CFG.hub&&!S.hubAll)?'b':S.v==='play'?S.side:(S.v==='study'&&S.st?S.st.side:(S.v==='train'&&S.tr?S.tr.side:'h')));document.body.className=th==='w'?'tw':(th==='h'?'th':'');var mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=th==='w'?'#050a14':(th==='h'?'#000000':'#04140a');root.innerHTML='';var d=$('<div class="shell"></div>');root.appendChild(d);
+({eol:function(d){eolView(d,null,false)},hub:hubView,home:home,list:list,play:play,search:search,eco:eco,train:train,fav:fav,study:study,traps:trapsView,concepts:conceptsView,concept:conceptView,puzzles:puzzlesView,puzzle:puzzleView,endgames:endgamesView,endgame:endgameView,schedule:scheduleView})[S.v](d)}
 var CFG=window.APPCFG||{};function hero(){return '<div class="hero"><div class="logo">\u265E\uFE0E</div><h1>'+(CFG.title||'كتاب الافتتاحات')+'</h1><p>'+(CFG.sub||'كل افتتاحات الشطرنج للأبيض والأسود، بالعربي، وبتشتغل من غير نت.')+'</p></div>'}
-function home(d){
+
+
+/* ---------- ENGLISH OPENING NESTED GUIDE ---------- */
+var EOL=window.EOL||[],EOBY={},EOCH={},EOROOT=null;
+EOL.forEach(function(x){EOBY[x.o]=x;if(x.en==='English Opening')EOROOT=x});
+EOL.forEach(function(x){if(x!==EOROOT){(EOCH[x.p]=EOCH[x.p]||[]).push(x)}});
+function eoCount(x){var n=0;(EOCH[x.o]||[]).forEach(function(c){n+=1+eoCount(c)});return n}
+function eoName(x){return x.ar.replace(/^الافتتاح الإنجليزي: /,'')||x.ar}
+function eoFind(sans){var key=null,sk=0,i=0;if(sans[0]==='c4'&&sans.length>=1){if(sans[1]==='e5'){key='er_b';sk=2}else{key='en_w';sk=1}}else return null;
+var T=tree(key);if(!T)return null;var cur=0;for(i=sk;i<sans.length;i++){var ch=T.n[cur][5],f=-1;for(var k=0;k<ch.length;k++){if(T.n[ch[k]][1]===sans[i]){f=ch[k];break}}if(f<0)return null;cur=f}
+return {T:T,key:key,node:cur,id:key.split('_')[0],side:key.split('_')[1]}}
+function eoTraps(m){var out=[],q=[m.node];while(q.length&&out.length<8){var i=q.shift();m.T.n[i][6].forEach(function(t){out.push({i:i,t:t})});m.T.n[i][5].forEach(function(c){q.push(c)})}return out}
+function eoCard(c){var n=eoCount(c),a=c.a;
+var b=$('<button class="card gold"><span class="ic">\u265E</span><span class="ct"><b>'+eoName(c)+'</b><span>'+(c.eco&&!c.v?c.eco+' \u00B7 ':'')+(n?n+' تفريعة تحتها':'خط نهائي')+(c.v?'':' \u00B7 <bdi dir="ltr">'+esc(c.en.split(': ').slice(1).join(': '))+'</bdi>')+(a?' \u00B7 '+evPhrase(a.ev,0):'')+'</span></span><span class="go">\u2039</span></button>');
+b.onclick=function(){S.eo=c.o;go('eol',{})};return b}
+function eoSec(n,title,body,open){return '<details class="plan"'+(open?' open':'')+'><summary><b>'+n+'.</b> '+title+'</summary>'+body+'</details>'}
+function eolView(d,x,isHome){
+x=x||EOBY[S.eo]||EOROOT;var a=x.a,fs=x.s,kids=(EOCH[x.o]||[]).slice().sort(function(p,q){return (p.s.length==0)-(q.s.length==0)||eoCount(q)-eoCount(p)||(p.ar<q.ar?-1:1)});
+var h='';
+if(isHome){h+=hero()+'<div class="warn"><b>الفكرة:</b> <bdi dir="ltr">1.c4</bdi> بتتحكم في d5 من الجناح بدل ما تحتل المركز ببيدق. تحت كل تفريعة هتلاقي 4 أقسام: تعلّم، أفخاخ، أفكار الميدل جيم، غلطات تتجنبها. النقلات والتقييمات من ستوكفيش، والشرح العام كلام مدرب ومكتوب كده.</div>'}
+else{var chain=[],q=x;while(q&&q!==EOROOT){chain.unshift(q);q=EOBY[q.p]}h+='<button class="back" id="bk">\u203A رجوع</button><p class="sub">'+['الإنجليزي'].concat(chain.slice(0,-1).map(eoName)).join(' \u203A ')+'</p><h2 class="h">'+eoName(x)+'</h2>'}
+if(kids.length)h+='<h2 class="h">'+(isHome?'كل تفريعات الافتتاح الإنجليزي ('+eoCount(x)+')':'التفريعات ('+kids.length+')')+'</h2><div class="list" id="KL"></div>';
+var boardDiv='';
+if(x.f){boardDiv='<div style="max-width:300px;margin:8px auto">'+drawB(parse(x.f),x.l?[x.l.slice(0,2),x.l.slice(2,4)]:null,false,null,null,false)+'</div>'}
+var mv=fs.length?'<p class="ltr" dir="ltr" style="text-align:left"><b>'+esc(fmtSeq(fs,0))+'</b></p>':'';
+var learn=boardDiv+mv+'<p>'+x.c.t+'</p>';
+if(a){learn+='<p><b>المحرك</b> (ستوكفيش، عمق 12): التقييم '+evW(a.ev,0)+' \u00B7 '+evPhrase(a.ev,0)+'. الدور على '+(a.turn==='w'?'الأبيض':'الأسود')+'.</p><div class="list">'+a.best.map(function(b){return '<div class="res"><b><bdi dir="ltr">'+esc(b.s)+'</bdi></b><span>'+evW(b.cp,0)+' \u00B7 <bdi dir="ltr">'+esc(b.pv.join(' '))+'</bdi></span></div>'}).join('')+'</div>'}
+else learn+='<p class="sub2">مفيش تحليل محرك لهنا، دي مجموعة ترتيبات نقلات.</p>';
+var m=fs.length?eoFind(fs):null;
+if(m)learn+='<div id="OB"></div>';
+learn+='<p class="sub2">النقلات الأساسية من قاعدة lichess المفتوحة. الشرح كلام مدرب عام، والتقييم من المحرك.</p>';
+var tr='';
+if(m){var T=eoTraps(m);if(T.length){tr+='<p>لقى ستوكفيش '+T.length+' فخ في الخطوط تحت التفريعة دي:</p><div class="list">';T.forEach(function(z,k){var sp=pathSan(m.T,z.i).slice(pathSan(m.T,m.node).length);tr+='<button class="trap lnk" data-k="'+k+'"><span class="ltr">'+esc(fmtSeq(sp,fs.length))+'</span><br>'+(z.t[6]==='o'?'الفخ: ':'تحذير: ')+'<span class="ltr"><b>'+esc(z.t[1])+'</b></span> \u00B7 '+evW(z.t[4])+' \u203A</button>'});tr+='</div>'}
+else tr+='<p>ستوكفيش فحص كل الخطوط تحت التفريعة دي (عمق '+META.depth+') وما لقاش فخ حقيقي، يعني نقلة بتبان سليمة وبتخسّر الخصم ≥ '+pawns(META.trap)+' بيدق. ده طبيعي في الإنجليزي: افتتاح صلب. ما بنخترعش أفخاخ.</p>'}
+else tr+='<p>التفريعة دي برا الشجرة اللي فحصها المحرك بعمق، فمفيش فخ مؤكد هنا. ما بنخترعش أفخاخ.</p>';
+var ideas='<ul>'+x.c.i.map(function(z){return '<li>'+z+'</li>'}).join('')+'</ul>';
+if(a&&a.best[0])ideas+='<p><b>خط المحرك:</b> <bdi dir="ltr" class="ltr">'+esc(a.best[0].pv.join(' '))+'</bdi></p>';
+ideas+='<p class="sub2">الأفكار شرح مدرب عام، مش مخرجات محرك.</p>';
+var ms='';
+if(a&&a.mis.length){ms+='<p><b>من المحرك:</b> نقلات تبان طبيعية هنا وبتخسّر:</p><div class="list">'+a.mis.map(function(z){return '<div class="res"><b><bdi dir="ltr">'+esc(z.s)+'</bdi></b><span>بتخسّر حوالي '+pawns(z.loss)+' بيدق. بعدها: <bdi dir="ltr">'+esc(z.ref.join(' '))+'</bdi></span></div>'}).join('')+'</div>'}
+else if(a)ms+='<p>المحرك ما لقاش في أحسن 16 نقلة هنا نقلة بتخسّر ≥ 1.5 بيدق. الغلطات هنا غالبًا خطة مش نقلة واحدة.</p>';
+ms+='<ul>'+x.c.m.map(function(z){return '<li>'+z+'</li>'}).join('')+'</ul><p class="sub2">النقاط دي شرح مدرب عام، مش مخرجات محرك.</p>';
+h+=eoSec(1,'تعلّم: النقلات والأفكار',learn,true)+eoSec(2,'الأفخاخ الموجودة',tr,true)+eoSec(3,'أفكار الميدل جيم',ideas,true)+eoSec(4,'غلطات لازم تتجنبها',ms,true);
+if(isHome){h+='<h2 class="h">أدوات تانية</h2><div class="list" id="XL"></div>'}
+d.innerHTML=h;
+var bk=d.querySelector('#bk');if(bk)bk.onclick=function(){var pr=EOBY[x.p];if(!pr||pr===EOROOT){go('home',{})}else{S.eo=pr.o;go('eol',{})}};
+var KL=d.querySelector('#KL');if(KL)kids.forEach(function(c){KL.appendChild(eoCard(c))});
+if(m){var ob=d.querySelector('#OB');if(ob){var bt=$('<button class="card"><span class="ic">\u2699</span><span class="ct"><b>افتح على الرقعة (شجرة المحرك)</b><span>كل رد معقول للخصم وتقييمه</span></span><span class="go">\u2039</span></button>');bt.onclick=function(){S.st=stIni(m.side,m.id,m.node);go('study',{})};ob.appendChild(bt)}
+if(m&&T){d.querySelectorAll('.trap.lnk').forEach(function(b){b.onclick=function(){var z=T[+b.getAttribute('data-k')];S.st=stIni(m.side,m.id,z.i);go('study',{})}})}}
+if(isHome){var XL=d.querySelector('#XL');[['\u2654','شجرة المحرك: بالأبيض 1.c4','w','en'],['\u265A','شجرة المحرك: بالأسود ضد 1.c4 e5','b','er']].forEach(function(a2){var c=$('<button class="card"><span class="ic">'+a2[0]+'</span><span class="ct"><b>'+a2[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){S.st=stIni(a2[2],a2[3],0);go('study',{})};XL.appendChild(c)});
+[['\u26A0','الأفخاخ','traps'],['\u265F','الألغاز','puzzles'],['\u2699','المفاهيم','concepts'],['\u2315','بحث في كل الافتتاحات','search']].forEach(function(a3){var c=$('<button class="card"><span class="ic">'+a3[0]+'</span><span class="ct"><b>'+a3[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){go(a3[2],{q:'',eco:null,tr:null})};XL.appendChild(c)});
+var bk2=$('<button class="card"><span class="ic">\u2302</span><span class="ct"><b>كتاب كل الافتتاحات</b></span><span class="go">\u2039</span></button>');bk2.onclick=function(){S.hubAll=1;go('home',{})};XL.appendChild(bk2)}}
+function hubView(d){
+var Tw=tree('en_w'),Tb=tree('er_b');
+function cnt(T){var t=0,tr=0;if(!T)return [0,0];T.n.forEach(function(x){t++;if(x[3])tr++});return [t,tr]}
+var cw=cnt(Tw),cb=cnt(Tb);
+var h='<div class="hero"><div class="logo">\u265E\uFE0E</div><h1>الافتتاح الإنجليزي</h1><p><bdi dir="ltr">1.c4</bdi> ، افتتاح مرن بيسيطر على d5 من الجناح</p></div>';
+h+='<div class="warn"><b>الفكرة:</b> بدل ما تحتل المركز ببيدق، بتتحكم فيه من بعيد (c4 وNc3 وg3 وBg2). تقدر تتحول لبنية d4 أو تفتح e4 في الوقت المناسب. النقلات والتقييمات من تحليل Stockfish، والشرح كلام مدرب عام.</div>';
+h+='<h2 class="h">اختار جهتك</h2><div class="list" id="HL"></div>';
+d.innerHTML=h;var L=d.querySelector('#HL');
+[['\u2654','بالأبيض: 1.c4','ردود الأسود المعقولة وإزاي ترد على كل واحد ('+cw[0]+' وضع)','w','en'],['\u265A','بالأسود: ضد 1.c4 e5','الصقلية العكسية: ردود الأبيض وخطتك ('+cb[0]+' وضع)','b','er']].forEach(function(a){
+var c=$('<button class="card gold"><span class="ic">'+a[0]+'</span><span class="ct"><b>'+a[1]+'</b><span>'+a[2]+'</span></span><span class="go">\u2039</span></button>');c.onclick=function(){S.st=stIni(a[3],a[4],0);go('study',{})};L.appendChild(c)});
+if(Tw){var r=Tw.n[0][5];var h2='<h2 class="h">ردود الأسود على 1.c4</h2><div class="list">';
+r.forEach(function(ci){var x=Tw.n[ci];h2+='<button class="res hubr" data-n="'+ci+'"><b><bdi dir="ltr">1.c4 '+esc(x[1])+'</bdi></b><span>التقييم: '+evW(x[2],x[4])+' \u00B7 '+(x[5].length)+' رد تاني للأبيض</span></button>'});
+h2+='</div>';var w=$('<div>'+h2+'</div>');d.appendChild(w);
+w.querySelectorAll('.hubr').forEach(function(b){b.onclick=function(){S.st=stIni('w','en',+b.getAttribute('data-n'));go('study',{})}})}
+var pl=PLANS.en;if(pl){var q=$('<details class="plan" open><summary>\u265E خطط الأبيض في الإنجليزي</summary>'+pl.map(function(x){return '<p>'+x+'</p>'}).join('')+'<p class="sub2">الخطط دي شرح مدرب عام، مش مخرجات محرك.</p></details>');d.appendChild(q)}
+var nav=$('<div class="list"></div>');[['\u26A0','الأفخاخ','traps'],['\u265F','الألغاز','puzzles'],['\u2699','المفاهيم','concepts']].forEach(function(a){var c=$('<button class="card"><span class="ic">'+a[0]+'</span><span class="ct"><b>'+a[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){go(a[2],{q:'',eco:null,tr:null})};nav.appendChild(c)});d.appendChild(nav);
+var bk=$('<button class="card"><span class="ic">\u2302</span><span class="ct"><b>كل الافتتاحات</b></span><span class="go">\u2039</span></button>');bk.onclick=function(){S.hubAll=1;go('home',{})};d.appendChild(bk)}
+function home(d){if(CFG.hub&&!S.hubAll&&EOROOT){return eolView(d,EOROOT,true)}
 d.innerHTML=hero()+'<div class="stats"><div><b>'+O.length+'</b><span>افتتاح وتفرّع</span></div><div><b>'+(N.length-1)+'</b><span>وضع على الرقعة</span></div><div><b>5</b><span>مجموعات ECO</span></div></div>'+
 '<h2 class="h">ابدأ</h2><div class="list" id="L"></div>'+
 '<div class="warn">فيه نوعين من المحتوى: (1) <b>شجرة المحرك</b> لـ 28 افتتاح رئيسي: كل نقلة وكل رد معقول اتحسب بـ Stockfish وفيها الأفخاخ. (2) <b>الكتاب الكامل</b> (3865 افتتاح وتفرّع): أسماء ونقلات من قاعدة lichess المفتوحة (CC0) تأكدت قانونيتها بس، <b>مش مفحوصة بالمحرك</b>. الأسماء العربية في الغالب مترجمة آليًا.</div>';
@@ -432,9 +501,10 @@ if(u===z.s[0].slice(0,4)){M.step=1;M.sel=null;M.solved=true;M.msg='\u2713 صح! 
 M.bad++;M.sel=null;M.msg='مش دي. جرّب تاني'+(M.bad>=2?' أو اضغط تلميح':'')+'.';render();var bb=document.getElementById('bd');if(bb)bb.classList.add('bad');return}
 M.sel=mine?s:null;render()}}
 
-window.__back=function(){if(S.v==='home')return false;if(S.v==='study'){go('list',{});return true}if(S.v==='concept'){go('concepts',{});return true}if(S.v==='puzzle'){go('puzzles',{});return true}if(S.v==='endgame'){go('endgames',{});return true}if(S.v==='endgames'||S.v==='schedule'){go(S.side?'list':'home',{});return true}if(S.v==='puzzles'){go('home',{});return true}if(S.v==='concepts'||S.v==='traps'){go('home',{});return true}if(S.v==='play'){go('list',{});return true}if(S.v==='train'&&S.tr){S.tr=null;render();return true}if(S.v==='eco'&&S.eco){go('eco',{eco:null});return true}go('home',{});return true};
+window.__back=function(){if(S.v==='home'&&CFG.hub&&S.hubAll){S.hubAll=0;go('home',{});return true}if(S.v==='home')return false;if(CFG.hub&&S.v==='eol'){var xx=EOBY[S.eo],pp=xx&&EOBY[xx.p];if(!pp||pp===EOROOT){S.hubAll=0;go('home',{})}else{S.eo=pp.o;go('eol',{})}return true}if(CFG.hub&&S.v==='study'){S.hubAll=0;go('home',{});return true}if(S.v==='study'){go('list',{});return true}if(S.v==='concept'){go('concepts',{});return true}if(S.v==='puzzle'){go('puzzles',{});return true}if(S.v==='endgame'){go('endgames',{});return true}if(S.v==='endgames'||S.v==='schedule'){go(S.side?'list':'home',{});return true}if(S.v==='puzzles'){go('home',{});return true}if(S.v==='concepts'||S.v==='traps'){go('home',{});return true}if(S.v==='play'){go('list',{});return true}if(S.v==='train'&&S.tr){S.tr=null;render();return true}if(S.v==='eco'&&S.eco){go('eco',{eco:null});return true}go('home',{});return true};
 var m=/^#(play|list|train|search|eco|fav)\/?(w|b)?\/?(\d+)?/.exec(location.hash);if(m){S.v=m[1];if(m[2])S.side=m[2];if(m[3])S.node=+m[3];if(m[1]==='train'&&m[2]){S.tr={side:m[2],node:0,ok:0,bad:0,msg:'',sel:null,done:false};opp()}}
 var hs=/^#study\/(w|b)\/(\w+)\/?(\d+)?/.exec(location.hash);if(hs){S.st=stIni(hs[1],hs[2],+(hs[3]||0));S.v='study';S.side=hs[1]}
+var he=/^#eol\/(-?\d+)/.exec(location.hash);if(he){S.eo=+he[1];S.v='eol'}
 var hc=/^#concept\/(\d+)\/?(\d+)?/.exec(location.hash);if(hc){S.cx=+hc[1];S.cs=+(hc[2]||0);S.v='concept'}
 if(location.hash==='#concepts')S.v='concepts';if(location.hash==='#puzzles')S.v='puzzles';if(location.hash==='#endgames')S.v='endgames';if(location.hash==='#schedule')S.v='schedule';var he=/^#endgame\/(\d+)\/?(\d+)?/.exec(location.hash);if(he){S.cx=+he[1];S.cs=+(he[2]||0);S.v='endgame'}var hp=/^#puzzle\/(\d+)/.exec(location.hash);if(hp){S.pi=+hp[1];S.v='puzzle'}if(location.hash==='#traps')S.v='traps';
 render()})();
