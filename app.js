@@ -72,7 +72,7 @@ return s+'</svg>'}
 function go(v,x){S.v=v;if(x)for(var k in x)S[k]=x[k];window.scrollTo(0,0);render()}
 function turnOf(i){return dep[i]%2==0?'w':'b'}
 function render(){var th=(S.v==='eol'||(S.v==='home'&&CFG.hub&&!S.hubAll)?'b':S.v==='play'?S.side:(S.v==='study'&&S.st?S.st.side:(S.v==='train'&&S.tr?S.tr.side:'h')));document.body.className=th==='w'?'tw':(th==='h'?'th':'');var mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=th==='w'?'#050a14':(th==='h'?'#000000':'#04140a');root.innerHTML='';var d=$('<div class="shell"></div>');root.appendChild(d);
-({eol:function(d){eolView(d,null,false)},hub:hubView,home:home,list:list,play:play,search:search,eco:eco,train:train,fav:fav,study:study,traps:trapsView,concepts:conceptsView,concept:conceptView,puzzles:puzzlesView,puzzle:puzzleView,endgames:endgamesView,endgame:endgameView,schedule:scheduleView})[S.v](d)}
+({tactmenu:tactMenu,tact:tactPlay,eol:function(d){eolView(d,null,false)},hub:hubView,home:home,list:list,play:play,search:search,eco:eco,train:train,fav:fav,study:study,traps:trapsView,concepts:conceptsView,concept:conceptView,puzzles:puzzlesView,puzzle:puzzleView,endgames:endgamesView,endgame:endgameView,schedule:scheduleView})[S.v](d)}
 var CFG=window.APPCFG||{};function hero(){return '<div class="hero"><div class="logo">\u265E\uFE0E</div><h1>'+(CFG.title||'كتاب الافتتاحات')+'</h1><p>'+(CFG.sub||'كل افتتاحات الشطرنج للأبيض والأسود، بالعربي، وبتشتغل من غير نت.')+'</p></div>'}
 
 
@@ -116,7 +116,7 @@ draw();return {draw:draw}}
 function eolView(d,x,isHome){
 x=x||EOBY[S.eo]||EOROOT;var a=x.a,fs=x.s,kids=(EOCH[x.o]||[]).slice().sort(function(p,q){return (x===EOROOT?eoRank(p)-eoRank(q):0)||(p.s.length==0)-(q.s.length==0)||eoCount(q)-eoCount(p)||(p.ar<q.ar?-1:1)});
 var h='';
-if(isHome){h+=hero()+'<div class="warn"><b>الفكرة:</b> <bdi dir="ltr">1.c4</bdi> بتتحكم في d5 من الجناح بدل ما تحتل المركز ببيدق. تحت كل تفريعة هتلاقي 4 أقسام: تعلّم، أفخاخ، أفكار الميدل جيم، غلطات تتجنبها. النقلات والتقييمات من ستوكفيش، والشرح العام كلام مدرب ومكتوب كده.</div>'}
+if(isHome){h+=hero()+'<div class="list" id="TXC"></div>'+'<div class="warn"><b>الفكرة:</b> <bdi dir="ltr">1.c4</bdi> بتتحكم في d5 من الجناح بدل ما تحتل المركز ببيدق. تحت كل تفريعة هتلاقي 4 أقسام: تعلّم، أفخاخ، أفكار الميدل جيم، غلطات تتجنبها. النقلات والتقييمات من ستوكفيش، والشرح العام كلام مدرب ومكتوب كده.</div>'}
 else{var chain=[],q=x;while(q&&q!==EOROOT){chain.unshift(q);q=EOBY[q.p]}h+='<button class="back" id="bk">\u203A رجوع</button><p class="sub">'+['الإنجليزي'].concat(chain.slice(0,-1).map(eoName)).join(' \u203A ')+'</p><h2 class="h">'+eoName(x)+'</h2>'}
 if(kids.length)h+='<h2 class="h">'+(isHome?'اختار رد الأسود على <bdi dir="ltr">1.c4</bdi> ('+kids.length+' مجموعة، '+eoCount(x)+' تفريعة)':'التفريعات ('+kids.length+')')+'</h2><div class="list" id="KL"></div>';
 var boardDiv='<div id="EB" style="max-width:300px;margin:8px auto"></div><div id="EC" class="ltr" dir="ltr" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0"></div><div id="EN" style="display:flex;gap:6px;justify-content:center;margin:8px 0"></div>';
@@ -151,12 +151,68 @@ if(a&&a.pu&&a.pu.length&&d.querySelector('#MB')){var ov={i:0};var st=eoStep(d,'M
 d.querySelectorAll('.idea').forEach(function(bt){bt.onclick=function(){ov.i=+bt.getAttribute('data-k');d.querySelectorAll('.idea').forEach(function(q){q.style.outline=''});bt.style.outline='2px solid #e6b84a';st.draw();eoSpeak(x.c.i[ov.i].t)}});var f0=d.querySelector('.idea');if(f0){f0.style.outline='2px solid #e6b84a'}}
 else{var mb=d.querySelector('#MB');if(mb)mb.innerHTML='<p class="sub2">مفيش خط محرك هنا.</p>'}})();
 var bk=d.querySelector('#bk');if(bk)bk.onclick=function(){var pr=EOBY[x.p];if(!pr||pr===EOROOT){go('home',{})}else{S.eo=pr.o;go('eol',{})}};
+var TXC=d.querySelector('#TXC');if(TXC&&TX.length){var tc=$('<button class="card gold"><span class="ic">\u265F\uFE0E</span><span class="ct"><b>الألغاز والتكتيكات</b><span>'+TX.length+' لغز بمواضيع ومستويات، وبنقيس تقدّمك</span></span><span class="go">\u2039</span></button>');tc.onclick=function(){go('tactmenu',{})};TXC.appendChild(tc)}
 var KL=d.querySelector('#KL');if(KL)kids.forEach(function(c){KL.appendChild(eoCard(c))});
 if(m){var ob=d.querySelector('#OB');if(ob){var bt=$('<button class="card"><span class="ic">\u2699</span><span class="ct"><b>افتح على الرقعة (شجرة المحرك)</b><span>كل رد معقول للخصم وتقييمه</span></span><span class="go">\u2039</span></button>');bt.onclick=function(){S.st=stIni(m.side,m.id,m.node);go('study',{})};ob.appendChild(bt)}
 if(m&&T){d.querySelectorAll('.trap.lnk').forEach(function(b){b.onclick=function(){var z=T[+b.getAttribute('data-k')];S.st=stIni(m.side,m.id,z.i);go('study',{})}})}}
 if(isHome){var XL=d.querySelector('#XL');[['\u2654','شجرة المحرك: بالأبيض 1.c4','w','en'],['\u265A','شجرة المحرك: بالأسود ضد 1.c4 e5','b','er']].forEach(function(a2){var c=$('<button class="card"><span class="ic">'+a2[0]+'</span><span class="ct"><b>'+a2[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){S.st=stIni(a2[2],a2[3],0);go('study',{})};XL.appendChild(c)});
 [['\u26A0','الأفخاخ','traps'],['\u265F','الألغاز','puzzles'],['\u2699','المفاهيم','concepts'],['\u2315','بحث في كل الافتتاحات','search']].forEach(function(a3){var c=$('<button class="card"><span class="ic">'+a3[0]+'</span><span class="ct"><b>'+a3[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){go(a3[2],{q:'',eco:null,tr:null})};XL.appendChild(c)});
 var bk2=$('<button class="card"><span class="ic">\u2302</span><span class="ct"><b>كتاب كل الافتتاحات</b></span><span class="go">\u2039</span></button>');bk2.onclick=function(){S.hubAll=1;go('home',{})};XL.appendChild(bk2)}}
+
+/* ---------- TACTICS TRAINER (Lichess CC0 puzzles) ---------- */
+var TX=window.PUZ2||[],TXL=['سهل','متوسط','صعب','خبير'],TXR=['أقل من 1200','1200 \u2013 1599','1600 \u2013 1999','2000 وفوق'];
+function txGet(){try{var o=JSON.parse(localStorage.getItem('tx')||'{}');o.elo=o.elo||1000;o.done=o.done||{};o.n=o.n||0;return o}catch(e){return {elo:1000,done:{},n:0}}}
+function txPut(o){try{localStorage.setItem('tx',JSON.stringify(o))}catch(e){}}
+function txKey(z){return z.f.split(' ')[0]+z.s[0]}
+function txElo(z,win){var o=txGet(),ex=1/(1+Math.pow(10,(z.r-o.elo)/400)),K=24;o.elo=Math.max(400,Math.round(o.elo+(win?K*(1-ex):-K*ex)));o.n++;txPut(o);return o.elo}
+function txList(){var tk=S.tk||'',tl=(S.tl===undefined||S.tl===''||S.tl===null)?'':+S.tl;return TX.map(function(z,i){return i}).filter(function(i){var z=TX[i];return (!tk||z.k===tk)&&(tl===''||z.l===tl)}).sort(function(a,b){return TX[a].r-TX[b].r})}
+function tactMenu(d){var o=txGet(),th={},nd=0;TX.forEach(function(z){th[z.k]=th[z.k]||[z.t,0];th[z.k][1]++;if(o.done[txKey(z)])nd++});
+var tl=(S.tl===undefined||S.tl===''||S.tl===null)?'':+S.tl;
+var h='<button class="back" id="bk">\u203A رجوع للرئيسية</button><h2 class="h">الألغاز والتكتيكات</h2><div class="stats"><div><b>'+o.elo+'</b><span>تقدير مستواك</span></div><div><b>'+nd+'</b><span>حليت من '+TX.length+'</span></div><div><b>'+o.n+'</b><span>محاولات</span></div></div>'+
+'<p class="sub">الألغاز من قاعدة Lichess المفتوحة (CC0) بتقييمها الحقيقي، وكل لغز اتراجع عليه بستوكفيش (عمق 12): نقلة الحل الأولى هي الأفضل أو قريبة جدًا منها. التقدير بتاعك بيزيد لما تحل من أول محاولة وبينقص لما تغلط، وده تقدير تقريبي بيتحسب على جهازك، مش تصنيف رسمي.</p>'+
+'<h2 class="h">الموضوع</h2><div class="chips" id="tk"><button class="chip'+(S.tk?'':' on')+'" data-t="">الكل ('+TX.length+')</button>'+Object.keys(th).map(function(k){return '<button class="chip'+(S.tk===k?' on':'')+'" data-t="'+k+'">'+th[k][0]+' ('+th[k][1]+')</button>'}).join('')+'</div>'+
+'<h2 class="h">المستوى</h2><div class="chips" id="tl"><button class="chip'+(tl===''?' on':'')+'" data-l="">الكل</button>'+TXL.map(function(n,k){return '<button class="chip'+(tl===k?' on':'')+'" data-l="'+k+'">'+n+' <span class="sub2">('+TXR[k]+')</span></button>'}).join('')+'</div>'+
+'<div class="list" id="L"></div>';
+d.innerHTML=h;d.querySelector('#bk').onclick=function(){go('home',{})};
+d.querySelectorAll('#tk button').forEach(function(b){b.onclick=function(){S.tk=b.dataset.t;render()}});
+d.querySelectorAll('#tl button').forEach(function(b){b.onclick=function(){S.tl=b.dataset.l;render()}});
+var L=d.querySelector('#L'),lst=txList();
+var un=lst.filter(function(i){return !o.done[txKey(TX[i])]});
+if(un.length){var best=un.slice().sort(function(a,b){return Math.abs(TX[a].r-o.elo)-Math.abs(TX[b].r-o.elo)})[0];var st=$('<button class="card gold"><span class="ic">\u265F\uFE0E</span><span class="ct"><b>ابدأ لغز مناسب لمستواك</b><span>'+lst.length+' لغز في الاختيار الحالي \u00B7 '+un.length+' لسه ما اتحلّوش</span></span><span class="go">\u2039</span></button>');st.onclick=function(){S.xi=best;S.xm=null;go('tact',{})};L.appendChild(st)}
+else L.appendChild($('<p class="sub">'+(lst.length?'حليت كل الألغاز في الاختيار ده، برافو!':'مفيش ألغاز في الاختيار ده.')+'</p>'));
+lst.slice(0,80).forEach(function(i){var z=TX[i];var r=$('<button class="card"><span class="ic">'+(o.done[txKey(z)]?'\u2713':'\u265F\uFE0E')+'</span><span class="ct"><b>'+esc(z.t)+' \u00B7 '+TXL[z.l]+'</b><span>تقييم اللغز '+z.r+' \u00B7 دور '+(z.w?'الأبيض':'الأسود')+'</span></span><span class="go">\u2039</span></button>');r.onclick=function(){S.xi=i;S.xm=null;go('tact',{})};L.appendChild(r)});
+if(lst.length>80)L.appendChild($('<p class="sub">معروض أول 80 لغز. ضيّق الاختيار بالموضوع والمستوى.</p>'));
+var old=$('<button class="card"><span class="ic">\u26A0</span><span class="ct"><b>ألغاز الأفخاخ (من تحليلنا)</b><span>'+(window.PUZ?PUZ.length:0)+' لغز من أفخاخ شجرة المحرك</span></span><span class="go">\u2039</span></button>');old.onclick=function(){go('puzzles',{})};L.appendChild(old)}
+function tactPlay(d){var i=S.xi||0,z=TX[i];if(!z){go('tactmenu',{});return}
+if(!S.xm||S.xm.i!==i)S.xm={i:i,step:0,sel:null,msg:'',fail:false,hint:false,solved:false,shown:false,lock:false,elo:null};
+var M=S.xm,b=parse(z.f.split(' ')[0]),last=[];
+for(var k=0;k<M.step;k++){var u=z.s[k];b=applyU(b,u);last=[u.slice(0,2),u.slice(2,4)]}
+var W=z.w,flip=!W,sug=null;
+if(M.hint&&!M.solved&&M.step%2===0&&M.step<z.s.length)sug=[z.s[M.step].slice(0,2),z.s[M.step].slice(2,4)];
+var o=txGet();
+var h='<button class="back" id="bk">\u203A رجوع للألغاز</button><h2 class="h">'+esc(z.t)+' \u00B7 '+TXL[z.l]+'</h2><p class="sub">تقييم اللغز '+z.r+' \u00B7 تقديرك '+o.elo+(M.elo!==null?' (بعد اللغز ده: '+M.elo+')':'')+'</p>';
+h+='<div class="board" id="bd">'+drawB(b,last,flip,M.sel,null,W,sug)+'</div>';
+var nm=Math.ceil(z.s.length/2);
+h+='<div class="info"><span class="turn">'+(M.solved?'\u2713 حليته'+(M.fail||M.shown?' (بعد غلطة أو مساعدة)':' من أول مرة!'):'دور '+(W?'الأبيض':'الأسود')+': النقلة '+(Math.floor(M.step/2)+1)+' من '+nm)+'</span>'+(M.msg?'<span class="idea">'+M.msg+'</span>':'')+'</div>';
+h+='<div class="ctrl">';
+if(!M.solved)h+='<button id="hn">تلميح</button><button id="sh">اعرض الحل</button>';
+else h+='<button id="nxp" class="pri">اللغز اللي بعده \u203A</button>';
+h+='<button id="rs">من الأول</button></div>';
+if(M.solved)h+='<p class="sub">الحل: <b dir="ltr">'+esc(fmtSeq(z.n,z.w?0:1))+'</b></p>';
+d.innerHTML=h;var $b=function(q){return d.querySelector(q)};
+$b('#bk').onclick=function(){go('tactmenu',{})};
+$b('#rs').onclick=function(){S.xm=null;render()};
+if($b('#hn'))$b('#hn').onclick=function(){M.hint=true;if(!M.fail){M.fail=true;M.elo=txElo(z,false)}M.msg='تلميح: حرّك القطعة اللي على '+z.s[M.step].slice(0,2)+'.';render()};
+if($b('#sh'))$b('#sh').onclick=function(){if(!M.fail){M.fail=true;M.elo=txElo(z,false)}M.shown=true;M.solved=true;M.step=z.s.length;M.msg='';render()};
+if($b('#nxp'))$b('#nxp').onclick=function(){var lst=txList(),o2=txGet();var un=lst.filter(function(j){return !o2.done[txKey(TX[j])]&&j!==i});var nx=un.length?un.slice().sort(function(a,c){return Math.abs(TX[a].r-o2.elo)-Math.abs(TX[c].r-o2.elo)})[0]:null;if(nx===null){go('tactmenu',{});return}S.xi=nx;S.xm=null;render()};
+$b('#bd').onclick=function(e){if(M.solved||M.lock||M.step%2!==0)return;var t=e.target.closest('[data-s]');if(!t)return;var s=t.getAttribute('data-s');
+var p=b[s],mine=p&&((p===p.toUpperCase())===W);
+if(M.sel&&!(mine&&s!==M.sel)){var u=M.sel+s;
+if(u===z.s[M.step].slice(0,4)){M.step++;M.sel=null;M.hint=false;
+if(M.step>=z.s.length){M.solved=true;M.msg='\u2713 صح!';var oo=txGet();oo.done[txKey(z)]=1;txPut(oo);if(!M.fail)M.elo=txElo(z,true);else{oo=txGet();txPut(oo)}render();return}
+M.msg='\u2713 صح، الخصم بيرد...';M.lock=true;render();setTimeout(function(){if(S.xm!==M)return;M.step++;M.lock=false;M.msg='كمّل: دورك تاني.';render()},650);return}
+M.sel=null;if(!M.fail){M.fail=true;M.elo=txElo(z,false)}M.msg='مش دي. جرّب تاني أو اضغط تلميح.';render();var bb=document.getElementById('bd');if(bb)bb.classList.add('bad');return}
+M.sel=mine?s:null;render()}}
 function hubView(d){
 var Tw=tree('en_w'),Tb=tree('er_b');
 function cnt(T){var t=0,tr=0;if(!T)return [0,0];T.n.forEach(function(x){t++;if(x[3])tr++});return [t,tr]}
@@ -179,6 +235,7 @@ d.innerHTML=hero()+'<div class="stats"><div><b>'+O.length+'</b><span>افتتا�
 '<h2 class="h">ابدأ</h2><div class="list" id="L"></div>'+
 '<div class="warn">فيه نوعين من المحتوى: (1) <b>شجرة المحرك</b> لـ 28 افتتاح رئيسي: كل نقلة وكل رد معقول اتحسب بـ Stockfish وفيها الأفخاخ. (2) <b>الكتاب الكامل</b> (3865 افتتاح وتفرّع): أسماء ونقلات من قاعدة lichess المفتوحة (CC0) تأكدت قانونيتها بس، <b>مش مفحوصة بالمحرك</b>. الأسماء العربية في الغالب مترجمة آليًا.</div>';
 var L=d.querySelector('#L');
+if(TX.length){var tc2=$('<button class="card gold"><span class="ic">\u265F\uFE0E</span><span class="ct"><b>الألغاز والتكتيكات</b><span>'+TX.length+' لغز بمواضيع ومستويات، وبنقيس تقدّمك</span></span><span class="go">\u2039</span></button>');tc2.onclick=function(){go('tactmenu',{})};L.appendChild(tc2)}
 (CFG.feat||[]).forEach(function(ft){var f=famById[ft[0]+ft[1]];if(!f||!E[eKey(ft[0],ft[1])])return;var c=$('<button class="card gold"><span class="ic">\u2699</span><span class="ct"><b>'+f[1]+' (شجرة المحرك)</b><span>'+(ft[0]==='w'?'بالأبيض':'بالأسود')+' \u00B7 كل الردود والأفخاخ من ستوكفيش</span></span><span class="go">\u2039</span></button>');c.onclick=function(){S.st=stIni(ft[0],ft[1],0);go('study',{})};L.appendChild(c)});
 [['\u2654','العب كأبيض','كل بدايات الأبيض ثم الردود المحتملة من الأسود','w','play'],['\u265A','العب كأسود','اختار رد الأبيض اللي عايز تواجهه وشوف دفاعاتك','b','play']].forEach(function(a){
 var c=$('<button class="card gold"><span class="ic">'+a[0]+'</span><span class="ct"><b>'+a[1]+'</b><span>'+a[2]+'</span></span><span class="go">\u2039</span></button>');c.onclick=function(){go('list',{side:a[3],node:0,sel:null})};L.appendChild(c)});
@@ -532,10 +589,10 @@ if(u===z.s[0].slice(0,4)){M.step=1;M.sel=null;M.solved=true;M.msg='\u2713 صح! 
 M.bad++;M.sel=null;M.msg='مش دي. جرّب تاني'+(M.bad>=2?' أو اضغط تلميح':'')+'.';render();var bb=document.getElementById('bd');if(bb)bb.classList.add('bad');return}
 M.sel=mine?s:null;render()}}
 
-window.__back=function(){if(S.v==='home'&&CFG.hub&&S.hubAll){S.hubAll=0;go('home',{});return true}if(S.v==='home')return false;if(CFG.hub&&S.v==='eol'){var xx=EOBY[S.eo],pp=xx&&EOBY[xx.p];if(!pp||pp===EOROOT){S.hubAll=0;go('home',{})}else{S.eo=pp.o;go('eol',{})}return true}if(CFG.hub&&S.v==='study'){S.hubAll=0;go('home',{});return true}if(S.v==='study'){go('list',{});return true}if(S.v==='concept'){go('concepts',{});return true}if(S.v==='puzzle'){go('puzzles',{});return true}if(S.v==='endgame'){go('endgames',{});return true}if(S.v==='endgames'||S.v==='schedule'){go(S.side?'list':'home',{});return true}if(S.v==='puzzles'){go('home',{});return true}if(S.v==='concepts'||S.v==='traps'){go('home',{});return true}if(S.v==='play'){go('list',{});return true}if(S.v==='train'&&S.tr){S.tr=null;render();return true}if(S.v==='eco'&&S.eco){go('eco',{eco:null});return true}go('home',{});return true};
+window.__back=function(){if(S.v==='home'&&CFG.hub&&S.hubAll){S.hubAll=0;go('home',{});return true}if(S.v==='home')return false;if(CFG.hub&&S.v==='eol'){var xx=EOBY[S.eo],pp=xx&&EOBY[xx.p];if(!pp||pp===EOROOT){S.hubAll=0;go('home',{})}else{S.eo=pp.o;go('eol',{})}return true}if(CFG.hub&&S.v==='study'){S.hubAll=0;go('home',{});return true}if(S.v==='study'){go('list',{});return true}if(S.v==='concept'){go('concepts',{});return true}if(S.v==='puzzle'){go('puzzles',{});return true}if(S.v==='tact'){go('tactmenu',{});return true}if(S.v==='tactmenu'){go('home',{});return true}if(S.v==='endgame'){go('endgames',{});return true}if(S.v==='endgames'||S.v==='schedule'){go(S.side?'list':'home',{});return true}if(S.v==='puzzles'){go('home',{});return true}if(S.v==='concepts'||S.v==='traps'){go('home',{});return true}if(S.v==='play'){go('list',{});return true}if(S.v==='train'&&S.tr){S.tr=null;render();return true}if(S.v==='eco'&&S.eco){go('eco',{eco:null});return true}go('home',{});return true};
 var m=/^#(play|list|train|search|eco|fav)\/?(w|b)?\/?(\d+)?/.exec(location.hash);if(m){S.v=m[1];if(m[2])S.side=m[2];if(m[3])S.node=+m[3];if(m[1]==='train'&&m[2]){S.tr={side:m[2],node:0,ok:0,bad:0,msg:'',sel:null,done:false};opp()}}
 var hs=/^#study\/(w|b)\/(\w+)\/?(\d+)?/.exec(location.hash);if(hs){S.st=stIni(hs[1],hs[2],+(hs[3]||0));S.v='study';S.side=hs[1]}
 var he=/^#eol\/(-?\d+)/.exec(location.hash);if(he){S.eo=+he[1];S.v='eol'}
 var hc=/^#concept\/(\d+)\/?(\d+)?/.exec(location.hash);if(hc){S.cx=+hc[1];S.cs=+(hc[2]||0);S.v='concept'}
-if(location.hash==='#concepts')S.v='concepts';if(location.hash==='#puzzles')S.v='puzzles';if(location.hash==='#endgames')S.v='endgames';if(location.hash==='#schedule')S.v='schedule';var he=/^#endgame\/(\d+)\/?(\d+)?/.exec(location.hash);if(he){S.cx=+he[1];S.cs=+(he[2]||0);S.v='endgame'}var hp=/^#puzzle\/(\d+)/.exec(location.hash);if(hp){S.pi=+hp[1];S.v='puzzle'}if(location.hash==='#traps')S.v='traps';
+if(location.hash==='#concepts')S.v='concepts';if(location.hash==='#puzzles')S.v='puzzles';if(location.hash==='#endgames')S.v='endgames';if(location.hash==='#schedule')S.v='schedule';var he=/^#endgame\/(\d+)\/?(\d+)?/.exec(location.hash);if(he){S.cx=+he[1];S.cs=+(he[2]||0);S.v='endgame'}var hp=/^#puzzle\/(\d+)/.exec(location.hash);if(hp){S.pi=+hp[1];S.v='puzzle'}if(location.hash==='#traps')S.v='traps';if(location.hash==='#tactics')S.v='tactmenu';var ht=/^#tact\/(\d+)/.exec(location.hash);if(ht){S.xi=+ht[1];S.v='tact'}
 render()})();
