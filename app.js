@@ -90,15 +90,35 @@ function eoCard(c){var n=eoCount(c),a=c.a;
 var b=$('<button class="card gold"><span class="ic">\u265E</span><span class="ct"><b>'+eoName(c)+'</b><span>'+(c.eco&&!c.v?c.eco+' \u00B7 ':'')+(n?n+' تفريعة تحتها':'خط نهائي')+(c.v?'':' \u00B7 <bdi dir="ltr">'+esc(c.en.split(': ').slice(1).join(': '))+'</bdi>')+(a?' \u00B7 '+evPhrase(a.ev,0):'')+'</span></span><span class="go">\u2039</span></button>');
 b.onclick=function(){S.eo=c.o;go('eol',{})};return b}
 function eoSec(n,title,body,open){return '<details class="plan"'+(open?' open':'')+'><summary><b>'+n+'.</b> '+title+'</summary>'+body+'</details>'}
+
+var EOSPK=window.speechSynthesis||null,EOVOICE=null;
+function eoPickVoice(){if(!EOSPK)return null;var v=EOSPK.getVoices()||[];var r=null;v.forEach(function(q){if(!r&&/^ar/i.test(q.lang))r=q});EOVOICE=r;return r}
+function eoSpeak(t){if(!EOSPK||!t)return false;try{EOSPK.cancel();var u=new SpeechSynthesisUtterance(t);var v=eoPickVoice();u.lang=v?v.lang:'ar-SA';if(v)u.voice=v;u.rate=.95;EOSPK.speak(u);return true}catch(e){return false}}
+function eoVoiceInit(d,SAY){if(EOSPK)try{EOSPK.cancel()}catch(e){}
+var ds=d.querySelectorAll('details.plan');ds.forEach(function(dt,k){var sm=dt.querySelector('summary');if(!sm)return;var b=document.createElement('button');b.type='button';b.textContent='\uD83D\uDD0A اسمع';b.style.cssText='margin-inline-start:10px;padding:2px 10px;border-radius:10px;border:1px solid #e6b84a;background:#0f2a1a;color:#e6b84a;font-size:13px';b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(!eoSpeak(SAY[k+1]))alert('الجهاز ده مش بيدعم القراءة الصوتية. جرّب Chrome، أو فعّل محرك تحويل النص لكلام من إعدادات الجهاز.')};sm.appendChild(b)});
+if(EOSPK&&EOSPK.addEventListener)EOSPK.addEventListener('voiceschanged',eoPickVoice)}
+function parseFull(x){return parse(x.f)}
+function eoOverlay(svg,ov){if(!ov)return svg;var o='';(ov.h||[]).forEach(function(q){var f=q.charCodeAt(0)-97,r=+q[1]-1;o+='<rect x="'+f*10+'" y="'+(7-r)*10+'" width="10" height="10" fill="#e6b84a" opacity=".38" pointer-events="none"/>'});
+(ov.a||[]).forEach(function(z){var x1=(z[0].charCodeAt(0)-97)*10+5,y1=(7-(+z[0][1]-1))*10+5,x2=(z[1].charCodeAt(0)-97)*10+5,y2=(7-(+z[1][1]-1))*10+5,dx=x2-x1,dy=y2-y1,l=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/l,uy=dy/l,ex=x2-ux*2.2,ey=y2-uy*2.2;o+='<line x1="'+x1+'" y1="'+y1+'" x2="'+ex+'" y2="'+ey+'" stroke="#e6b84a" stroke-width="1.6" opacity=".9" pointer-events="none"/><polygon points="'+x2+','+y2+' '+(ex-uy*1.6)+','+(ey+ux*1.6)+' '+(ex+uy*1.6)+','+(ey-ux*1.6)+'" fill="#e6b84a" opacity=".9" pointer-events="none"/>'});
+return svg.replace('</svg>',o+'</svg>')}
+function eoStep(d,P,B0,U,SN,ply0,ovf){var eb=d.querySelector('#'+P+'B');if(!eb)return {draw:function(){}};var ec=d.querySelector('#'+P+'C'),en=d.querySelector('#'+P+'N'),es=d.querySelector('#'+P+'S'),ix=0,BS=[B0];
+for(var i=0;i<U.length;i++)BS.push(applyU(BS[i],U[i]));
+if(!es){es=document.createElement('p');es.className='sub2';es.style.textAlign='center';en.parentNode.insertBefore(es,en.nextSibling)}
+function lab(i){return fmtSeq([SN[i]],ply0+i)}
+function draw(){var last=ix>0?[U[ix-1].slice(0,2),U[ix-1].slice(2,4)]:null;eb.innerHTML=eoOverlay(drawB(BS[ix],last,false,null,null,false),ovf?ovf():null);
+ec.innerHTML='';SN.forEach(function(m,i){var c=document.createElement('button');c.textContent=lab(i);var on=(i===ix-1);c.style.cssText='padding:4px 8px;border-radius:8px;border:1px solid #2c6b43;background:'+(on?'#e6b84a':'#0f2a1a')+';color:'+(on?'#04140a':'#d6efdc')+';font-size:14px;font-weight:'+(on?'700':'400');c.onclick=function(){ix=i+1;draw()};ec.appendChild(c)});
+if(!SN.length)ec.innerHTML='<span class="sub2">مفيش نقلات هنا</span>';
+en.innerHTML='';[['\u23EE إعادة',function(){ix=0;draw()},0],['\u203A السابق',function(){if(ix>0){ix--;draw()}},ix==0],['التالي \u2039',function(){if(ix<U.length){ix++;draw()}},ix>=U.length]].forEach(function(a){var b=document.createElement('button');b.textContent=a[0];b.className='card gold';b.style.cssText='flex:1;justify-content:center;padding:10px 6px;text-align:center';b.onclick=a[1];if(a[2])b.style.opacity='.4';en.appendChild(b)});
+es.textContent=ix?('النقلة '+ix+' من '+U.length+': '+lab(ix-1)):(P==='E'?'الوضع الابتدائي، ما فيش نقلات اتلعبت':'الوضع الحالي للخط، قبل خط المحرك')}
+draw();return {draw:draw}}
 function eolView(d,x,isHome){
 x=x||EOBY[S.eo]||EOROOT;var a=x.a,fs=x.s,kids=(EOCH[x.o]||[]).slice().sort(function(p,q){return (p.s.length==0)-(q.s.length==0)||eoCount(q)-eoCount(p)||(p.ar<q.ar?-1:1)});
 var h='';
 if(isHome){h+=hero()+'<div class="warn"><b>الفكرة:</b> <bdi dir="ltr">1.c4</bdi> بتتحكم في d5 من الجناح بدل ما تحتل المركز ببيدق. تحت كل تفريعة هتلاقي 4 أقسام: تعلّم، أفخاخ، أفكار الميدل جيم، غلطات تتجنبها. النقلات والتقييمات من ستوكفيش، والشرح العام كلام مدرب ومكتوب كده.</div>'}
 else{var chain=[],q=x;while(q&&q!==EOROOT){chain.unshift(q);q=EOBY[q.p]}h+='<button class="back" id="bk">\u203A رجوع</button><p class="sub">'+['الإنجليزي'].concat(chain.slice(0,-1).map(eoName)).join(' \u203A ')+'</p><h2 class="h">'+eoName(x)+'</h2>'}
 if(kids.length)h+='<h2 class="h">'+(isHome?'كل تفريعات الافتتاح الإنجليزي ('+eoCount(x)+')':'التفريعات ('+kids.length+')')+'</h2><div class="list" id="KL"></div>';
-var boardDiv='';
-if(x.f){boardDiv='<div style="max-width:300px;margin:8px auto">'+drawB(parse(x.f),x.l?[x.l.slice(0,2),x.l.slice(2,4)]:null,false,null,null,false)+'</div>'}
-var mv=fs.length?'<p class="ltr" dir="ltr" style="text-align:left"><b>'+esc(fmtSeq(fs,0))+'</b></p>':'';
+var boardDiv='<div id="EB" style="max-width:300px;margin:8px auto"></div><div id="EC" class="ltr" dir="ltr" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0"></div><div id="EN" style="display:flex;gap:6px;justify-content:center;margin:8px 0"></div>';
+var mv='';
 var learn=boardDiv+mv+'<p>'+x.c.t+'</p>';
 if(a){learn+='<p><b>المحرك</b> (ستوكفيش، عمق 12): التقييم '+evW(a.ev,0)+' \u00B7 '+evPhrase(a.ev,0)+'. الدور على '+(a.turn==='w'?'الأبيض':'الأسود')+'.</p><div class="list">'+a.best.map(function(b){return '<div class="res"><b><bdi dir="ltr">'+esc(b.s)+'</bdi></b><span>'+evW(b.cp,0)+' \u00B7 <bdi dir="ltr">'+esc(b.pv.join(' '))+'</bdi></span></div>'}).join('')+'</div>'}
 else learn+='<p class="sub2">مفيش تحليل محرك لهنا، دي مجموعة ترتيبات نقلات.</p>';
@@ -109,9 +129,7 @@ var tr='';
 if(m){var T=eoTraps(m);if(T.length){tr+='<p>لقى ستوكفيش '+T.length+' فخ في الخطوط تحت التفريعة دي:</p><div class="list">';T.forEach(function(z,k){var sp=pathSan(m.T,z.i).slice(pathSan(m.T,m.node).length);tr+='<button class="trap lnk" data-k="'+k+'"><span class="ltr">'+esc(fmtSeq(sp,fs.length))+'</span><br>'+(z.t[6]==='o'?'الفخ: ':'تحذير: ')+'<span class="ltr"><b>'+esc(z.t[1])+'</b></span> \u00B7 '+evW(z.t[4])+' \u203A</button>'});tr+='</div>'}
 else tr+='<p>ستوكفيش فحص كل الخطوط تحت التفريعة دي (عمق '+META.depth+') وما لقاش فخ حقيقي، يعني نقلة بتبان سليمة وبتخسّر الخصم ≥ '+pawns(META.trap)+' بيدق. ده طبيعي في الإنجليزي: افتتاح صلب. ما بنخترعش أفخاخ.</p>'}
 else tr+='<p>التفريعة دي برا الشجرة اللي فحصها المحرك بعمق، فمفيش فخ مؤكد هنا. ما بنخترعش أفخاخ.</p>';
-var ideas='<ul>'+x.c.i.map(function(z){return '<li>'+z+'</li>'}).join('')+'</ul>';
-if(a&&a.best[0])ideas+='<p><b>خط المحرك:</b> <bdi dir="ltr" class="ltr">'+esc(a.best[0].pv.join(' '))+'</bdi></p>';
-ideas+='<p class="sub2">الأفكار شرح مدرب عام، مش مخرجات محرك.</p>';
+var ideas='<div id="MB" style="max-width:300px;margin:8px auto"></div><div id="MC" class="ltr" dir="ltr" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0"></div><div id="MN" style="display:flex;gap:6px;justify-content:center;margin:8px 0"></div><p id="MS" class="sub2" style="text-align:center"></p><p class="sub2" style="text-align:center">الرقعة بتلعب أحسن خط للمحرك من الوضع ده (ستوكفيش، عمق 12). اضغط على أي فكرة تحت عشان تتعلّم على الرقعة (مربعات وأسهم)، والفكرة نفسها شرح مدرب عام مش مخرجات محرك.</p><div class="list" id="MI">'+x.c.i.map(function(z,k){return '<button class="res idea" data-k="'+k+'"><b>\u25B6 فكرة '+(k+1)+'</b><span>'+z.t+'</span></button>'}).join('')+'</div>';
 var ms='';
 if(a&&a.mis.length){ms+='<p><b>من المحرك:</b> نقلات تبان طبيعية هنا وبتخسّر:</p><div class="list">'+a.mis.map(function(z){return '<div class="res"><b><bdi dir="ltr">'+esc(z.s)+'</bdi></b><span>بتخسّر حوالي '+pawns(z.loss)+' بيدق. بعدها: <bdi dir="ltr">'+esc(z.ref.join(' '))+'</bdi></span></div>'}).join('')+'</div>'}
 else if(a)ms+='<p>المحرك ما لقاش في أحسن 16 نقلة هنا نقلة بتخسّر ≥ 1.5 بيدق. الغلطات هنا غالبًا خطة مش نقلة واحدة.</p>';
@@ -119,6 +137,17 @@ ms+='<ul>'+x.c.m.map(function(z){return '<li>'+z+'</li>'}).join('')+'</ul><p cla
 h+=eoSec(1,'تعلّم: النقلات والأفكار',learn,true)+eoSec(2,'الأفخاخ الموجودة',tr,true)+eoSec(3,'أفكار الميدل جيم',ideas,true)+eoSec(4,'غلطات لازم تتجنبها',ms,true);
 if(isHome){h+='<h2 class="h">أدوات تانية</h2><div class="list" id="XL"></div>'}
 d.innerHTML=h;
+var SAY={};
+SAY[1]=x.c.t+(a?' تقييم المحرك: '+evPhrase(a.ev,0)+'. الدور على '+(a.turn==='w'?'الأبيض':'الأسود')+'.':'');
+SAY[2]=(m&&T&&T.length)?'فيه '+T.length+' فخ في الخطوط تحت التفريعة دي. افتحهم من القائمة.':'ستوكفيش ما لقاش فخ حقيقي في التفريعة دي. الافتتاح الإنجليزي صلب، وما بنخترعش أفخاخ.';
+SAY[3]=x.c.i.map(function(z,k){return 'الفكرة '+(k+1)+': '+z.t}).join(' ');
+SAY[4]=(a&&a.mis.length?'المحرك لقى '+a.mis.length+' نقلة بتبان طبيعية وبتخسّر. ':'')+x.c.m.join(' ');
+eoVoiceInit(d,SAY);
+(function(){var START=parse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+eoStep(d,'E',START,x.u||[],x.s||[],0,null);
+if(a&&a.pu&&a.pu.length&&d.querySelector('#MB')){var ov={i:0};var st=eoStep(d,'M',x.f?parseFull(x):START,a.pu,a.best[0].pv.slice(0,a.pu.length),(x.s||[]).length,function(){var z=x.c.i[ov.i];return z?{h:z.h,a:z.a}:null});
+d.querySelectorAll('.idea').forEach(function(bt){bt.onclick=function(){ov.i=+bt.getAttribute('data-k');d.querySelectorAll('.idea').forEach(function(q){q.style.outline=''});bt.style.outline='2px solid #e6b84a';st.draw();eoSpeak(x.c.i[ov.i].t)}});var f0=d.querySelector('.idea');if(f0){f0.style.outline='2px solid #e6b84a'}}
+else{var mb=d.querySelector('#MB');if(mb)mb.innerHTML='<p class="sub2">مفيش خط محرك هنا.</p>'}})();
 var bk=d.querySelector('#bk');if(bk)bk.onclick=function(){var pr=EOBY[x.p];if(!pr||pr===EOROOT){go('home',{})}else{S.eo=pr.o;go('eol',{})}};
 var KL=d.querySelector('#KL');if(KL)kids.forEach(function(c){KL.appendChild(eoCard(c))});
 if(m){var ob=d.querySelector('#OB');if(ob){var bt=$('<button class="card"><span class="ic">\u2699</span><span class="ct"><b>افتح على الرقعة (شجرة المحرك)</b><span>كل رد معقول للخصم وتقييمه</span></span><span class="go">\u2039</span></button>');bt.onclick=function(){S.st=stIni(m.side,m.id,m.node);go('study',{})};ob.appendChild(bt)}
