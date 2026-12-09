@@ -81,7 +81,9 @@ var EOL=window.EOL||[],EOBY={},EOCH={},EOROOT=null;
 EOL.forEach(function(x){EOBY[x.o]=x;if(x.en==='English Opening')EOROOT=x});
 EOL.forEach(function(x){if(x!==EOROOT){(EOCH[x.p]=EOCH[x.p]||[]).push(x)}});
 function eoCount(x){var n=0;(EOCH[x.o]||[]).forEach(function(c){n+=1+eoCount(c)});return n}
-function eoName(x){return x.ar.replace(/^الافتتاح الإنجليزي: /,'')||x.ar}
+function eoName(x){var n=x.ar.replace(/^الافتتاح الإنجليزي: /,'')||x.ar;if(x.s&&x.s.length==2&&x.s[0]==='c4'&&!x.v)return 'ردود الأسود: <bdi dir="ltr">1...'+x.s[1]+'</bdi> \u00B7 '+n;if(x.v&&x.s&&x.s.length==2)return 'ردود الأسود: <bdi dir="ltr">1...'+x.s[1]+'</bdi>';return n}
+var EOORD=['e5','Nf6','c5','e6','c6','g6','d5','f5'];
+function eoRank(x){if(!x.s||!x.s.length)return 99;var i=EOORD.indexOf(x.s[1]);return x.s.length==2&&i>=0?i:50}
 function eoFind(sans){var key=null,sk=0,i=0;if(sans[0]==='c4'&&sans.length>=1){if(sans[1]==='e5'){key='er_b';sk=2}else{key='en_w';sk=1}}else return null;
 var T=tree(key);if(!T)return null;var cur=0;for(i=sk;i<sans.length;i++){var ch=T.n[cur][5],f=-1;for(var k=0;k<ch.length;k++){if(T.n[ch[k]][1]===sans[i]){f=ch[k];break}}if(f<0)return null;cur=f}
 return {T:T,key:key,node:cur,id:key.split('_')[0],side:key.split('_')[1]}}
@@ -112,11 +114,11 @@ en.innerHTML='';[['\u23EE إعادة',function(){ix=0;draw()},0],['\u203A الس
 es.textContent=ix?('النقلة '+ix+' من '+U.length+': '+lab(ix-1)):(P==='E'?'الوضع الابتدائي، ما فيش نقلات اتلعبت':'الوضع الحالي للخط، قبل خط المحرك')}
 draw();return {draw:draw}}
 function eolView(d,x,isHome){
-x=x||EOBY[S.eo]||EOROOT;var a=x.a,fs=x.s,kids=(EOCH[x.o]||[]).slice().sort(function(p,q){return (p.s.length==0)-(q.s.length==0)||eoCount(q)-eoCount(p)||(p.ar<q.ar?-1:1)});
+x=x||EOBY[S.eo]||EOROOT;var a=x.a,fs=x.s,kids=(EOCH[x.o]||[]).slice().sort(function(p,q){return (x===EOROOT?eoRank(p)-eoRank(q):0)||(p.s.length==0)-(q.s.length==0)||eoCount(q)-eoCount(p)||(p.ar<q.ar?-1:1)});
 var h='';
 if(isHome){h+=hero()+'<div class="warn"><b>الفكرة:</b> <bdi dir="ltr">1.c4</bdi> بتتحكم في d5 من الجناح بدل ما تحتل المركز ببيدق. تحت كل تفريعة هتلاقي 4 أقسام: تعلّم، أفخاخ، أفكار الميدل جيم، غلطات تتجنبها. النقلات والتقييمات من ستوكفيش، والشرح العام كلام مدرب ومكتوب كده.</div>'}
 else{var chain=[],q=x;while(q&&q!==EOROOT){chain.unshift(q);q=EOBY[q.p]}h+='<button class="back" id="bk">\u203A رجوع</button><p class="sub">'+['الإنجليزي'].concat(chain.slice(0,-1).map(eoName)).join(' \u203A ')+'</p><h2 class="h">'+eoName(x)+'</h2>'}
-if(kids.length)h+='<h2 class="h">'+(isHome?'كل تفريعات الافتتاح الإنجليزي ('+eoCount(x)+')':'التفريعات ('+kids.length+')')+'</h2><div class="list" id="KL"></div>';
+if(kids.length)h+='<h2 class="h">'+(isHome?'اختار رد الأسود على <bdi dir="ltr">1.c4</bdi> ('+kids.length+' مجموعة، '+eoCount(x)+' تفريعة)':'التفريعات ('+kids.length+')')+'</h2><div class="list" id="KL"></div>';
 var boardDiv='<div id="EB" style="max-width:300px;margin:8px auto"></div><div id="EC" class="ltr" dir="ltr" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0"></div><div id="EN" style="display:flex;gap:6px;justify-content:center;margin:8px 0"></div>';
 var mv='';
 var learn=boardDiv+mv+'<p>'+x.c.t+'</p>';
