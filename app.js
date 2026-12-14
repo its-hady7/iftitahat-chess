@@ -56,23 +56,39 @@ function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;'
 function fmtPath(i){var p=pathOf(i),o=[];for(var k=0;k<p.length;k++){if(k%2==0)o.push((k/2+1)+'.');o.push(N[p[k]][0])}return o.join(' ')}
 function sq(f,r){return 'abcdefgh'[f]+(r+1)}
 function parse(fen){var rows=fen.split('/'),b={};for(var r=0;r<8;r++){var f=0;for(var k=0;k<rows[r].length;k++){var ch=rows[r][k];if(ch>='1'&&ch<='8')f+=+ch;else{b[sq(f,7-r)]=ch;f++}}}return b}
+function mapFen(b){var s='';for(var r=7;r>=0;r--){var e=0;for(var f=0;f<8;f++){var p=b[sq(f,r)];if(!p)e++;else{if(e){s+=e;e=0}s+=p}}if(e)s+=e;if(r)s+='/'}return s+' w - - 0 1'}
+var NBK=0;
+function nbWrap(spec,extra){var k='k'+(NBK++);return '<div class="board'+(extra||'')+'" id="bd" data-k="'+k+'" data-nbspec="'+encodeURIComponent(JSON.stringify(spec))+'"></div>'}
 function boardSVG(i,flip,sel,hints){
-var b=parse(N[i][2]),u=N[i][1],last=u?[u.slice(0,2),u.slice(2,4)]:[],s='<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">';
-for(var r=0;r<8;r++)for(var f=0;f<8;f++){var file=flip?7-f:f,rank=flip?r:7-r,name=sq(file,rank),dark=(file+rank)%2==0;
-var T=S.v==='train'&&S.tr?S.tr.side:S.side,W=T==='w'&&(S.v==='play'||S.v==='train');var DK=W?'#3d6591':'#2c6b43',LT=W?'#c9d7e8':'#aecdb7';var fill=dark?DK:LT;var x=f*10,y=r*10;
-s+='<rect data-s="'+name+'" x="'+x+'" y="'+y+'" width="10" height="10" fill="'+fill+'"/>';
-if(last.indexOf(name)>=0)s+='<rect x="'+x+'" y="'+y+'" width="10" height="10" fill="'+(W?'#8cc4ee':'#46c06a')+'" opacity=".45" pointer-events="none"/>';
-if(hints&&hints.sug&&(hints.sug[0]==name||hints.sug[1]==name))s+='<rect x="'+(x+.6)+'" y="'+(y+.6)+'" width="8.8" height="8.8" fill="none" stroke="'+(W?'#ffffff':'#e6b84a')+'" stroke-width="1.2" pointer-events="none"/>';
-if(sel===name)s+='<rect x="'+x+'" y="'+y+'" width="10" height="10" fill="'+(W?'#ffffff':'#e6b84a')+'" opacity=".5" pointer-events="none"/>';
-if(hints&&hints.to&&hints.to.indexOf(name)>=0)s+='<circle cx="'+(x+5)+'" cy="'+(y+5)+'" r="1.7" fill="#04140a" opacity=".5" pointer-events="none"/>';
-var p=b[name];if(p){var w=p===p.toUpperCase();s+='<text class="pc" x="'+(x+5)+'" y="'+(y+8)+'" font-size="9" text-anchor="middle" fill="'+(w?'#ffffff':'#0a0a0a')+'" stroke="'+(w?'#0a0a0a':'#d6efdc')+'" stroke-width=".6" style="paint-order:stroke">'+PC[p.toUpperCase()]+'\uFE0E</text>'}
-if(f==0)s+='<text x="'+(x+.7)+'" y="'+(y+3)+'" font-size="2.6" fill="'+(dark?LT:DK)+'" pointer-events="none">'+(flip?r+1:8-r)+'</text>';
-if(r==7)s+='<text x="'+(x+9.3)+'" y="'+(y+9.3)+'" font-size="2.6" text-anchor="end" fill="'+(dark?LT:DK)+'" pointer-events="none">'+'abcdefgh'[file]+'</text>'}
-return s+'</svg>'}
+var u=N[i][1]||'',mv=u.length>=4?u.slice(0,4):null;
+var side=S.v==='train'&&S.tr?S.tr.side:S.side;
+var wt=side==='w'&&(S.v==='play'||S.v==='train');
+var spec={fen:N[i][2],or:flip?'b':'w',theme:wt?'w':'b',mv:mv,last:mv,sel:sel||null,
+  dots:(hints&&hints.to)||[],arrows:(hints&&hints.sug)?[{f:hints.sug[0],t:hints.sug[1]}]:[]};
+return nbWrap(spec,'');}
 function go(v,x){S.v=v;if(x)for(var k in x)S[k]=x[k];window.scrollTo(0,0);render()}
 function turnOf(i){return dep[i]%2==0?'w':'b'}
-function render(){var th=(S.v==='eol'||(S.v==='home'&&CFG.hub&&!S.hubAll)?'b':S.v==='play'?S.side:(S.v==='study'&&S.st?S.st.side:(S.v==='train'&&S.tr?S.tr.side:'h')));document.body.className=th==='w'?'tw':(th==='h'?'th':'');var mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=th==='w'?'#050a14':(th==='h'?'#000000':'#04140a');root.innerHTML='';var d=$('<div class="shell"></div>');root.appendChild(d);
-({tactmenu:tactMenu,tact:tactPlay,eol:function(d){eolView(d,null,false)},hub:hubView,home:home,list:list,play:play,search:search,eco:eco,train:train,fav:fav,study:study,traps:trapsView,concepts:conceptsView,concept:conceptView,puzzles:puzzlesView,puzzle:puzzleView,endgames:endgamesView,endgame:endgameView,schedule:scheduleView})[S.v](d)}
+function render(){
+var v=S.v;NBK=0;
+var th=(v==='eol'||(v==='old'&&CFG.hub&&!S.hubAll)?'b':(v==='home'||v==='p2'||v==='tact'||v==='tactmenu'||v==='old'?'h':(v==='play'?S.side:(v==='study'&&S.st?S.st.side:(v==='train'&&S.tr?S.tr.side:'h')))));
+document.body.className=th==='w'?'tw':(th==='h'?'th':'');
+var mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=th==='w'?'#050a14':(th==='h'?'#000000':'#04140a');
+var keep={};root.querySelectorAll('[data-k]').forEach(function(n){keep[n.getAttribute('data-k')]=n});
+root.innerHTML='';var d=$('<div class="shell"></div>');root.appendChild(d);
+if(v!=='home'&&window.appStopDemo)window.appStopDemo();
+var VIEWS={old:home,home:window.appHome,p2:window.appPlay,tactmenu:window.appTactMenu,tact:window.appTact,
+ eol:function(dd){eolView(dd,null,false)},hub:hubView,list:list,play:play,search:search,eco:eco,train:train,
+ fav:fav,study:study,traps:trapsView,concepts:conceptsView,concept:conceptView,puzzles:puzzlesView,
+ puzzle:puzzleView,endgames:endgamesView,endgame:endgameView,schedule:scheduleView};
+(VIEWS[v]||home)(d);
+d.querySelectorAll('[data-nbspec]').forEach(function(ph){
+  var spec={};try{spec=JSON.parse(decodeURIComponent(ph.getAttribute('data-nbspec')||''))}catch(e){}
+  var k=ph.getAttribute('data-k'),host=(k&&keep[k])?keep[k]:ph;
+  if(host!==ph&&ph.parentNode)ph.parentNode.replaceChild(host,ph);
+  host.removeAttribute('data-nbspec');
+  window.NBoard.mount(host,spec);
+});
+}
 var CFG=window.APPCFG||{};function hero(){return '<div class="hero"><div class="logo">\u265E\uFE0E</div><h1>'+(CFG.title||'كتاب الافتتاحات')+'</h1><p>'+(CFG.sub||'كل افتتاحات الشطرنج للأبيض والأسود، بالعربي، وبتشتغل من غير نت.')+'</p></div>'}
 
 
@@ -107,7 +123,7 @@ function eoStep(d,P,B0,U,SN,ply0,ovf){var eb=d.querySelector('#'+P+'B');if(!eb)r
 for(var i=0;i<U.length;i++)BS.push(applyU(BS[i],U[i]));
 if(!es){es=document.createElement('p');es.className='sub2';es.style.textAlign='center';en.parentNode.insertBefore(es,en.nextSibling)}
 function lab(i){return fmtSeq([SN[i]],ply0+i)}
-function draw(){var last=ix>0?[U[ix-1].slice(0,2),U[ix-1].slice(2,4)]:null;eb.innerHTML=eoOverlay(drawB(BS[ix],last,false,null,null,false),ovf?ovf():null);
+function draw(){var last=ix>0?[U[ix-1].slice(0,2),U[ix-1].slice(2,4)]:null;var ov=ovf?ovf():null;var l4=last?(last[0]+last[1]):null;window.NBoard.mount(eb,{fen:mapFen(BS[ix]),or:'w',theme:'b',mv:l4,last:l4,rings:(ov&&ov.h)||[],arrows:(ov&&ov.a)?ov.a.map(function(z){return {f:z[0],t:z[1]}}):[]});
 ec.innerHTML='';SN.forEach(function(m,i){var c=document.createElement('button');c.textContent=lab(i);var on=(i===ix-1);c.style.cssText='padding:4px 8px;border-radius:8px;border:1px solid #2c6b43;background:'+(on?'#e6b84a':'#0f2a1a')+';color:'+(on?'#04140a':'#d6efdc')+';font-size:14px;font-weight:'+(on?'700':'400');c.onclick=function(){ix=i+1;draw()};ec.appendChild(c)});
 if(!SN.length)ec.innerHTML='<span class="sub2">مفيش نقلات هنا</span>';
 en.innerHTML='';[['\u23EE إعادة',function(){ix=0;draw()},0],['\u203A السابق',function(){if(ix>0){ix--;draw()}},ix==0],['التالي \u2039',function(){if(ix<U.length){ix++;draw()}},ix>=U.length]].forEach(function(a){var b=document.createElement('button');b.textContent=a[0];b.className='card gold';b.style.cssText='flex:1;justify-content:center;padding:10px 6px;text-align:center';b.onclick=a[1];if(a[2])b.style.opacity='.4';en.appendChild(b)});
@@ -157,7 +173,7 @@ if(m){var ob=d.querySelector('#OB');if(ob){var bt=$('<button class="card"><span 
 if(m&&T){d.querySelectorAll('.trap.lnk').forEach(function(b){b.onclick=function(){var z=T[+b.getAttribute('data-k')];S.st=stIni(m.side,m.id,z.i);go('study',{})}})}}
 if(isHome){var XL=d.querySelector('#XL');[['\u2654','شجرة المحرك: بالأبيض 1.c4','w','en'],['\u265A','شجرة المحرك: بالأسود ضد 1.c4 e5','b','er']].forEach(function(a2){var c=$('<button class="card"><span class="ic">'+a2[0]+'</span><span class="ct"><b>'+a2[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){S.st=stIni(a2[2],a2[3],0);go('study',{})};XL.appendChild(c)});
 [['\u26A0','الأفخاخ','traps'],['\u265F','الألغاز','puzzles'],['\u2699','المفاهيم','concepts'],['\u2315','بحث في كل الافتتاحات','search']].forEach(function(a3){var c=$('<button class="card"><span class="ic">'+a3[0]+'</span><span class="ct"><b>'+a3[1]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){go(a3[2],{q:'',eco:null,tr:null})};XL.appendChild(c)});
-var bk2=$('<button class="card"><span class="ic">\u2302</span><span class="ct"><b>كتاب كل الافتتاحات</b></span><span class="go">\u2039</span></button>');bk2.onclick=function(){S.hubAll=1;go('home',{})};XL.appendChild(bk2)}}
+var bk2=$('<button class="card"><span class="ic">\u2302</span><span class="ct"><b>كتاب كل الافتتاحات</b></span><span class="go">\u2039</span></button>');bk2.onclick=function(){S.hubAll=1;go('old',{})};XL.appendChild(bk2)}}
 
 /* ---------- TACTICS TRAINER (Lichess CC0 puzzles) ---------- */
 var TX=window.PUZ2||[],TXL=['سهل','متوسط','صعب','خبير'],TXR=['أقل من 1200','1200 \u2013 1599','1600 \u2013 1999','2000 وفوق'];
@@ -191,7 +207,7 @@ var W=z.w,flip=!W,sug=null;
 if(M.hint&&!M.solved&&M.step%2===0&&M.step<z.s.length)sug=[z.s[M.step].slice(0,2),z.s[M.step].slice(2,4)];
 var o=txGet();
 var h='<button class="back" id="bk">\u203A رجوع للألغاز</button><h2 class="h">'+esc(z.t)+' \u00B7 '+TXL[z.l]+'</h2><p class="sub">تقييم اللغز '+z.r+' \u00B7 تقديرك '+o.elo+(M.elo!==null?' (بعد اللغز ده: '+M.elo+')':'')+'</p>';
-h+='<div class="board" id="bd">'+drawB(b,last,flip,M.sel,null,W,sug)+'</div>';
+h+=drawB(b,last,flip,M.sel,null,W,sug);
 var nm=Math.ceil(z.s.length/2);
 h+='<div class="info"><span class="turn">'+(M.solved?'\u2713 حليته'+(M.fail||M.shown?' (بعد غلطة أو مساعدة)':' من أول مرة!'):'دور '+(W?'الأبيض':'الأسود')+': النقلة '+(Math.floor(M.step/2)+1)+' من '+nm)+'</span>'+(M.msg?'<span class="idea">'+M.msg+'</span>':'')+'</div>';
 h+='<div class="ctrl">';
@@ -264,7 +280,7 @@ var i=S.node,side=S.side,flip=side==='b',nm=nameAt(i),ch=N[i][4],sg=sugOf(i),myT
 var hints={to:[],sug:null};var from=S.sel;ch.forEach(function(c){var u=N[c][1];if(from&&u.slice(0,2)===from)hints.to.push(u.slice(2,4))});
 if(sg>0){var u=N[sg][1];hints.sug=[u.slice(0,2),u.slice(2,4)]}
 var h='<button class="back" id="bk">\u203A رجوع لقايمة الافتتاحات</button><div class="tabs"><button data-s="w" class="'+(side==='w'?'on':'')+'">أنا الأبيض</button><button data-s="b" class="'+(side==='b'?'on':'')+'">أنا الأسود</button></div>';
-h+='<div class="board" id="bd">'+boardSVG(i,flip,S.sel,hints)+'</div>';
+h+=boardSVG(i,flip,S.sel,hints);
 h+='<div class="info">'+(nm?'<span class="nm"><span class="eco ltr">'+nm[0]+'</span>'+nm[2]+'</span><span class="en">'+esc(nm[1])+'</span>':'<span class="nm">بداية اللعبة</span>')+(ideaAt(i)?'<span class="idea">'+ideaAt(i)+'</span>':'')+
 '<span class="turn">'+(ch.length?(myTurn?'دورك: اختار نقلتك من الكتاب':'دور الخصم: الردود الممكنة'):'آخر الخط في الكتاب')+'</span></div>';
 h+='<div class="path" id="pt"><button data-n="0" class="'+(i===0?'cur':'')+'">البداية</button>';
@@ -321,7 +337,7 @@ d.querySelector('#bk').onclick=function(){go('home',{})};
 [['w','\u2654','تدرب كأبيض'],['b','\u265A','تدرب كأسود']].forEach(function(a){var c=$('<button class="card gold"><span class="ic">'+a[1]+'</span><span class="ct"><b>'+a[2]+'</b></span><span class="go">\u2039</span></button>');c.onclick=function(){S.tr={side:a[0],node:0,ok:0,bad:0,msg:'',sel:null,done:false};opp();render()};d.querySelector('#L').appendChild(c)});return}
 var i=T.node,ch=N[i][4],nm=nameAt(i),mine=turnOf(i)===T.side;
 var hints={to:[],sug:null};ch.forEach(function(c){var u=N[c][1];if(T.sel&&u.slice(0,2)===T.sel)hints.to.push(u.slice(2,4))});
-var h='<button class="back" id="bk">\u203A خروج من التدريب</button><div class="board" id="bd">'+boardSVG(i,T.side==='b',T.sel,hints)+'</div>';
+var h='<button class="back" id="bk">\u203A خروج من التدريب</button>'+boardSVG(i,T.side==='b',T.sel,hints);
 h+='<div class="info">'+(nm?'<span class="nm"><span class="eco ltr">'+nm[0]+'</span>'+nm[2]+'</span><span class="en">'+esc(nm[1])+'</span>':'<span class="nm">بداية اللعبة</span>')+
 '<span class="turn">'+(T.done?'خلص الخط. نقلات صح: <b class="ok">'+T.ok+'</b>، غلط: <b class="badt">'+T.bad+'</b>':'دورك. نقلات صح: <b class="ok">'+T.ok+'</b> · غلط: <b class="badt">'+T.bad+'</b>')+'</span>'+(T.msg?'<span class="idea">'+T.msg+'</span>':'')+'</div>';
 h+='<div class="ctrl">'+(T.done?'':'<button id="hn">تلميح</button>')+'<button id="nw" class="pri">'+(T.done?'خط جديد':'ابدأ من جديد')+'</button></div>';d.innerHTML=h;
@@ -362,19 +378,11 @@ function evW(e,m){if(m||Math.abs(e)>=3000)return (e>0?'مات للأبيض':'م�
 function evPhrase(e,m){if(m||Math.abs(e)>=3000)return e>0?'مات للأبيض':'مات للأسود';var a=Math.abs(e);if(a<25)return 'متعادل تقريبًا';var who=e>0?'للأبيض':'للأسود';if(a<80)return 'أفضلية بسيطة '+who;if(a<200)return 'أفضلية واضحة '+who;if(a<500)return 'أفضلية كبيرة '+who;return 'كسبان '+who}
 function lossLbl(l){if(l<=8)return['الأفضل','top'];if(l<=30)return['جيدة','good'];if(l<=60)return['مقبولة','ok'];return['أضعف','weak']}
 function pawns(c){return (c/100).toFixed(1)}
-function drawB(b,last,flip,sel,to,W,sug){
-var s='<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">';
-var DK=W?'#3d6591':'#2c6b43',LT=W?'#c9d7e8':'#aecdb7';
-for(var r=0;r<8;r++)for(var f=0;f<8;f++){var file=flip?7-f:f,rank=flip?r:7-r,name=sq(file,rank),dark=(file+rank)%2==0,x=f*10,y=r*10;
-s+='<rect data-s="'+name+'" x="'+x+'" y="'+y+'" width="10" height="10" fill="'+(dark?DK:LT)+'"/>';
-if(last&&last.indexOf(name)>=0)s+='<rect x="'+x+'" y="'+y+'" width="10" height="10" fill="'+(W?'#8cc4ee':'#46c06a')+'" opacity=".45" pointer-events="none"/>';
-if(sug&&(sug[0]==name||sug[1]==name))s+='<rect x="'+(x+.6)+'" y="'+(y+.6)+'" width="8.8" height="8.8" fill="none" stroke="'+(W?'#ffffff':'#e6b84a')+'" stroke-width="1.2" pointer-events="none"/>';
-if(sel===name)s+='<rect x="'+x+'" y="'+y+'" width="10" height="10" fill="'+(W?'#ffffff':'#e6b84a')+'" opacity=".5" pointer-events="none"/>';
-if(to&&to.indexOf(name)>=0)s+='<circle cx="'+(x+5)+'" cy="'+(y+5)+'" r="1.7" fill="#04140a" opacity=".5" pointer-events="none"/>';
-var p=b[name];if(p){var w=p===p.toUpperCase();s+='<text class="pc" x="'+(x+5)+'" y="'+(y+8)+'" font-size="9" text-anchor="middle" fill="'+(w?'#ffffff':'#0a0a0a')+'" stroke="'+(w?'#0a0a0a':'#d6efdc')+'" stroke-width=".6" style="paint-order:stroke">'+PC[p.toUpperCase()]+'\uFE0E</text>'}
-if(f==0)s+='<text x="'+(x+.7)+'" y="'+(y+3)+'" font-size="2.6" fill="'+(dark?LT:DK)+'" pointer-events="none">'+(flip?r+1:8-r)+'</text>';
-if(r==7)s+='<text x="'+(x+9.3)+'" y="'+(y+9.3)+'" font-size="2.6" text-anchor="end" fill="'+(dark?LT:DK)+'" pointer-events="none">'+'abcdefgh'[file]+'</text>'}
-return s+'</svg>'}
+function drawB(b,last,flip,sel,to,W,sug,bad){
+var l4=(last&&last.length===2&&last[0]&&last[1])?(last[0]+last[1]):null;
+var spec={fen:mapFen(b),or:flip?'b':'w',theme:W?'w':'b',mv:l4,last:l4,sel:sel||null,
+  dots:to||[],arrows:sug?[{f:sug[0],t:sug[1]}]:[]};
+return nbWrap(spec,bad?' bad':'');}
 function moveNo(T,i){/* label like 5.Nf3 or 5...Nc6 for node i */
 var ply=T.dep[i];var rootPly=T.t.p||0;var tot=rootPly+ply;var white=(tot%2==1);var num=Math.floor((tot+1)/2);return num+(white?'.':'...')}
 function fmtSeq(sans,ply0){var o=[];for(var k=0;k<sans.length;k++){var p=ply0+k,n=Math.floor(p/2)+1;if(p%2==0)o.push(n+'.'+sans[k]);else o.push((k==0?n+'...':'')+sans[k])}return o.join(' ')}
@@ -405,7 +413,7 @@ h+='<h2 class="h" style="margin:6px 0 4px">'+f[1]+'</h2><div class="en2 ltr">'+e
 h+='<div class="vbadge">فحص ستوكفيش '+META.ver+' \u00B7 عمق '+META.depth+' \u00B7 '+META.mpv+' خطوط تحليل لكل موقف</div>';
 var hints=null,to=[];if(X.sel){ch.forEach(function(c){var u=T.n[c][0];if(u.slice(0,2)===X.sel)to.push(u.slice(2,4))})}
 var sugU=null;if(!X.train&&myTurn&&ch.length){var u0=T.n[ch[0]][0];sugU=[u0.slice(0,2),u0.slice(2,4)]}
-h+='<div class="board" id="bd">'+drawB(b,last,flip,X.sel,to,W,sugU)+'</div>';
+h+=drawB(b,last,flip,X.sel,to,W,sugU);
 /* eval + status */
 var pth=pathSan(T,i),pre=(T.t.pre||'');
 h+='<div class="info"><span class="nm">'+(i?esc(nd[1])+' <span class="ev">'+evW(nd[2],nd[4])+'</span>':'الموقف الأساسي للافتتاح')+'</span>';
@@ -489,7 +497,7 @@ var c=CX[S.cx],step=S.cs||0;
 var h='<button class="back" id="bk">\u203A رجوع للمفاهيم</button><h2 class="h">'+c.ic+' '+c.t+'</h2><p class="sub" style="color:var(--ink3)">'+c.x+'</p>';
 if(c.fen){var b=parse(c.fen),turn=c.fen.split(' ')[1]||'w',W=turn==='w',last=[];
 var sol=c.sol||[];for(var k=0;k<step&&k<sol.length;k++){var u=sol[k][0];b=applyU(b,u);last=[u.slice(0,2),u.slice(2,4)]}
-h+='<div class="board">'+drawB(b,last,turn==='b',null,null,W,null)+'</div>';
+h+=drawB(b,last,turn==='b',null,null,W,null);
 h+='<div class="info"><span class="turn">'+(step===0?(c.v?'الدور على '+(W?'الأبيض':'الأسود')+'. شوف الحل الأول وبعدين اضغط "الحل".':'الموضع'):'')+'</span>';
 if(step>0&&sol[step-1])h+='<span class="idea">'+(sol[step-1][1]||'')+'</span>';
 if(c.v)h+='<span class="en" style="direction:rtl;text-align:start">فحص المحرك: '+c.ev+'</span>';
@@ -513,7 +521,7 @@ var c=EG[S.cx],step=S.cs||0;
 var h='<button class="back" id="bk">\u203A رجوع للنهايات</button><h2 class="h">'+c.ic+' '+c.t+'</h2><p class="sub" style="color:var(--ink3)">'+c.x+'</p>';
 if(c.fen){var b=parse(c.fen),turn=c.fen.split(' ')[1]||'w',W=turn==='w',last=[];
 var sol=c.sol||[];for(var k=0;k<step&&k<sol.length;k++){var u=sol[k][0];b=applyU(b,u);last=[u.slice(0,2),u.slice(2,4)]}
-h+='<div class="board">'+drawB(b,last,turn==='b',null,null,W,null)+'</div>';
+h+=drawB(b,last,turn==='b',null,null,W,null);
 h+='<div class="info"><span class="turn">'+(step===0?(c.v?'الدور على '+(W?'الأبيض':'الأسود')+'. شوف الحل الأول وبعدين اضغط "الحل".':'الموضع'):'')+'</span>';
 if(step>0&&sol[step-1])h+='<span class="idea">'+(sol[step-1][1]||'')+'</span>';
 if(c.v)h+='<span class="en" style="direction:rtl;text-align:start">فحص المحرك: '+c.ev+'</span>';
@@ -564,7 +572,7 @@ var W=z.w,flip=!W,sug=null;
 if(M.hint&&M.step===0)sug=[z.s[0].slice(0,2),z.s[0].slice(2,4)];
 var lst=pzList(),pos=lst.indexOf(i);
 var h='<button class="back" id="bk">\u203A رجوع للألغاز</button><h2 class="h">لغز '+(pos+1)+' من '+lst.length+' \u00B7 '+esc(z.t)+'</h2><p class="sub">'+esc(z.src)+'</p>';
-h+='<div class="board'+(M.bad?'':'')+'" id="bd">'+drawB(b,last,flip,M.sel,null,W,sug)+'</div>';
+h+=drawB(b,last,flip,M.sel,null,W,sug,M.bad);
 h+='<div class="info"><span class="turn">'+(M.step===0?'دور '+(W?'الأبيض':'الأسود')+': لاقي النقلة اللي بتكسّب':(M.solved?'\u2713 صح!':''))+'</span>'+(M.msg?'<span class="idea">'+M.msg+'</span>':'')+'</div>';
 h+='<div class="ctrl">';
 if(M.step===0)h+='<button id="hn">تلميح</button><button id="sh">اعرض الحل</button>';
@@ -589,10 +597,11 @@ if(u===z.s[0].slice(0,4)){M.step=1;M.sel=null;M.solved=true;M.msg='\u2713 صح! 
 M.bad++;M.sel=null;M.msg='مش دي. جرّب تاني'+(M.bad>=2?' أو اضغط تلميح':'')+'.';render();var bb=document.getElementById('bd');if(bb)bb.classList.add('bad');return}
 M.sel=mine?s:null;render()}}
 
-window.__back=function(){if(S.v==='home'&&CFG.hub&&S.hubAll){S.hubAll=0;go('home',{});return true}if(S.v==='home')return false;if(CFG.hub&&S.v==='eol'){var xx=EOBY[S.eo],pp=xx&&EOBY[xx.p];if(!pp||pp===EOROOT){S.hubAll=0;go('home',{})}else{S.eo=pp.o;go('eol',{})}return true}if(CFG.hub&&S.v==='study'){S.hubAll=0;go('home',{});return true}if(S.v==='study'){go('list',{});return true}if(S.v==='concept'){go('concepts',{});return true}if(S.v==='puzzle'){go('puzzles',{});return true}if(S.v==='tact'){go('tactmenu',{});return true}if(S.v==='tactmenu'){go('home',{});return true}if(S.v==='endgame'){go('endgames',{});return true}if(S.v==='endgames'||S.v==='schedule'){go(S.side?'list':'home',{});return true}if(S.v==='puzzles'){go('home',{});return true}if(S.v==='concepts'||S.v==='traps'){go('home',{});return true}if(S.v==='play'){go('list',{});return true}if(S.v==='train'&&S.tr){S.tr=null;render();return true}if(S.v==='eco'&&S.eco){go('eco',{eco:null});return true}go('home',{});return true};
+window.__back=function(){if(window.appBack&&window.appBack(S.v))return true;if(S.v==='old'&&CFG.hub&&S.hubAll){S.hubAll=0;go('home',{});return true}if(S.v==='home')return false;if(CFG.hub&&S.v==='eol'){var xx=EOBY[S.eo],pp=xx&&EOBY[xx.p];if(!pp||pp===EOROOT){S.hubAll=0;go('home',{})}else{S.eo=pp.o;go('eol',{})}return true}if(CFG.hub&&S.v==='study'){S.hubAll=0;go('home',{});return true}if(S.v==='study'){go('list',{});return true}if(S.v==='concept'){go('concepts',{});return true}if(S.v==='puzzle'){go('puzzles',{});return true}if(S.v==='tact'){go('tactmenu',{});return true}if(S.v==='tactmenu'){go('home',{});return true}if(S.v==='endgame'){go('endgames',{});return true}if(S.v==='endgames'||S.v==='schedule'){go(S.side?'list':'home',{});return true}if(S.v==='puzzles'){go('home',{});return true}if(S.v==='concepts'||S.v==='traps'){go('home',{});return true}if(S.v==='play'){go('list',{});return true}if(S.v==='train'&&S.tr){S.tr=null;render();return true}if(S.v==='eco'&&S.eco){go('eco',{eco:null});return true}go('home',{});return true};
 var m=/^#(play|list|train|search|eco|fav)\/?(w|b)?\/?(\d+)?/.exec(location.hash);if(m){S.v=m[1];if(m[2])S.side=m[2];if(m[3])S.node=+m[3];if(m[1]==='train'&&m[2]){S.tr={side:m[2],node:0,ok:0,bad:0,msg:'',sel:null,done:false};opp()}}
 var hs=/^#study\/(w|b)\/(\w+)\/?(\d+)?/.exec(location.hash);if(hs){S.st=stIni(hs[1],hs[2],+(hs[3]||0));S.v='study';S.side=hs[1]}
 var he=/^#eol\/(-?\d+)/.exec(location.hash);if(he){S.eo=+he[1];S.v='eol'}
 var hc=/^#concept\/(\d+)\/?(\d+)?/.exec(location.hash);if(hc){S.cx=+hc[1];S.cs=+(hc[2]||0);S.v='concept'}
-if(location.hash==='#concepts')S.v='concepts';if(location.hash==='#puzzles')S.v='puzzles';if(location.hash==='#endgames')S.v='endgames';if(location.hash==='#schedule')S.v='schedule';var he=/^#endgame\/(\d+)\/?(\d+)?/.exec(location.hash);if(he){S.cx=+he[1];S.cs=+(he[2]||0);S.v='endgame'}var hp=/^#puzzle\/(\d+)/.exec(location.hash);if(hp){S.pi=+hp[1];S.v='puzzle'}if(location.hash==='#traps')S.v='traps';if(location.hash==='#tactics')S.v='tactmenu';var ht=/^#tact\/(\d+)/.exec(location.hash);if(ht){S.xi=+ht[1];S.v='tact'}
+if(location.hash==='#p2')S.v='p2';if(location.hash==='#concepts')S.v='concepts';if(location.hash==='#puzzles')S.v='puzzles';if(location.hash==='#endgames')S.v='endgames';if(location.hash==='#schedule')S.v='schedule';var he=/^#endgame\/(\d+)\/?(\d+)?/.exec(location.hash);if(he){S.cx=+he[1];S.cs=+(he[2]||0);S.v='endgame'}var hp=/^#puzzle\/(\d+)/.exec(location.hash);if(hp){S.pi=+hp[1];S.v='puzzle'}if(location.hash==='#traps')S.v='traps';if(location.hash==='#tactics')S.v='tactmenu';var ht=/^#tact\/(\d+)/.exec(location.hash);if(ht){S.xi=+ht[1];S.v='tact'}
+window.APP={S:S,go:go,render:render,$:$,esc:esc,txGet:txGet,txPut:txPut,txKey:txKey,txElo:txElo,txList:txList,TXL:TXL,fmtSeq:fmtSeq,pawns:pawns,parse:parse,tree:tree};
 render()})();
